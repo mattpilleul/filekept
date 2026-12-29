@@ -16,6 +16,16 @@ When you create or edit a single-file HTML app that stores data in `localStorage
 5. If the app stores credentials under names filekept does not recognise, pass `--local "<names>"` so they are never written into the file.
 ```
 
+## Piping generated HTML
+
+If your generator writes UTF-8 HTML to stdout, pipe it straight into filekept and redirect the result to a new file.
+
+```sh
+my-generator | npx filekept add - --ui none > app.html
+```
+
+Only HTML goes to stdout. Messages and errors go to stderr. Use `-` as the only file argument and omit `--dry-run`. To update an existing file, use `npx filekept add app.html` so shell redirection cannot truncate it.
+
 ## The skill
 
 `skill/SKILL.md` in this package is the same guidance in the Agent Skills format. Copy the `skill` directory into your agent's skills folder (for Claude Code: `.claude/skills/filekept/`).

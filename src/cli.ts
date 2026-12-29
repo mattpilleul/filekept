@@ -18,6 +18,7 @@ localStorage that lives inside your HTML file.
 
 Usage
   filekept add <file...>               Add filekept to HTML files, or update it
+  filekept add -                       Read HTML from stdin and write it to stdout (no --dry-run)
   filekept remove <file...>            Remove it (stored data stays unless --purge)
   filekept info <file>                 Show what a file holds
   filekept get <file> [key]            Print stored data (all of it as JSON, or one value)
@@ -43,10 +44,11 @@ class UsageError extends Error {}
 
 const decoder = new TextDecoder('utf-8', { fatal: true, ignoreBOM: true });
 
-function read(file: string): string {
+function read(input: string | 0): string {
+  const file = input === 0 ? 'stdin' : input;
   let bytes: Buffer;
   try {
-    bytes = readFileSync(file);
+    bytes = readFileSync(input);
   } catch (error) {
     const code = (error as NodeJS.ErrnoException).code;
     if (code === 'ENOENT') throw new UsageError(`${file}: no such file`);
@@ -115,6 +117,10 @@ function main(argv: string[]): number {
   switch (command) {
     case 'add': {
       need(1, 'add <file...>');
+      if (rest.includes('-')) {
+        if (rest.length !== 1) throw new UsageError('When reading from stdin, "-" must be the only file argument.');
+        if (values['dry-run']) throw new UsageError('--dry-run cannot be used with stdin.');
+      }
       if (values.ui !== undefined && values.ui !== 'none' && values.ui !== 'pill') throw new UsageError('--ui accepts "pill" or "none".');
       if (values.position !== undefined && !POSITIONS.includes(values.position as (typeof POSITIONS)[number])) {
         throw new UsageError(`--position accepts: ${POSITIONS.join(', ')}.`);
@@ -128,10 +134,15 @@ function main(argv: string[]): number {
       if (values.ui !== undefined) options.ui = values.ui as 'pill' | 'none';
       if (values.position !== undefined) options.position = values.position as (typeof POSITIONS)[number];
       for (const file of rest) {
-        const result = inject(read(file), options);
-        if (result.action !== 'unchanged' && !values['dry-run']) write(file, result.html);
+        const result = inject(read(file === '-' ? 0 : file), options);
         const verb = { added: 'added', updated: `updated to ${VERSION}`, unchanged: 'already up to date' }[result.action];
-        console.log(`${file}: ${values['dry-run'] && result.action !== 'unchanged' ? 'would be ' : ''}${verb}`);
+        if (file === '-') {
+          process.stdout.write(result.html);
+          console.error(`stdin: ${verb}`);
+        } else {
+          if (result.action !== 'unchanged' && !values['dry-run']) write(file, result.html);
+          console.log(`${file}: ${values['dry-run'] && result.action !== 'unchanged' ? 'would be ' : ''}${verb}`);
+        }
         for (const warning of result.warnings) console.error(`  note: ${warning}`);
       }
       return 0;

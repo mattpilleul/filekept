@@ -20,7 +20,7 @@ function fresh(content: string | Buffer = APP): string {
   return file;
 }
 
-function run(args: string[], input?: string): { out: string; err: string; status: number | null } {
+function run(args: string[], input?: string | Buffer): { out: string; err: string; status: number | null } {
   const result = spawnSync(process.execPath, [CLI, ...args], { encoding: 'utf8', input });
   return { out: result.stdout, err: result.stderr, status: result.status };
 }
@@ -43,6 +43,37 @@ test('add, then add again', () => {
   assert.equal(run(['add', file]).out.trim(), `${file}: already up to date`);
   assert.equal(readFileSync(file, 'utf8'), text);
   assert.deepEqual(readdirSync(temp.dir).filter((name) => name.endsWith('.tmp')), [], 'no temporary file is left behind');
+});
+
+test('add - writes only the transformed HTML to stdout, even on a second pass', () => {
+  const source = '\uFEFF' + APP.trimEnd().replace('App', 'Café').replaceAll('\n', '\r\n');
+  const file = fresh(source);
+  const options = ['--ui', 'none', '--local', 'draft*', '--adopt'];
+  assert.equal(run(['add', file, ...options]).status, 0);
+  const first = run(['add', '-', ...options], source);
+  assert.equal(first.status, 0);
+  assert.equal(first.out, readFileSync(file, 'utf8'));
+  assert.match(first.err, /added/);
+  const again = run(['add', '-', ...options], first.out);
+  assert.equal(again.status, 0);
+  assert.equal(again.out, first.out);
+  assert.match(again.err, /already up to date/);
+});
+
+test('add - rejects invalid UTF-8, --dry-run and mixed inputs before writing', () => {
+  const file = fresh();
+  const cases: [string[], string | Buffer, RegExp][] = [
+    [['add', '-'], Buffer.from([0xff]), /UTF-8/],
+    [['add', '-', '--dry-run'], APP, /--dry-run/],
+    [['add', file, '-'], APP, /only file/],
+    [['add', '-', '-'], APP, /only file/],
+  ];
+  for (const [args, input, pattern] of cases) {
+    const result = run(args, input);
+    assert.deepEqual([result.status, result.out], [2, '']);
+    assert.match(result.err, pattern);
+  }
+  assert.equal(readFileSync(file, 'utf8'), APP);
 });
 
 test('add --dry-run writes nothing', () => {
