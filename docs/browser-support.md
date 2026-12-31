@@ -15,7 +15,7 @@
 - **Firefox on macOS**: one automated smoke test (`test/browser/firefox.test.ts`): the app runs from a local file, the replacement is in place, drafts survive a reload, the status control offers the download, the file on disk is untouched, and the page can read its own source (which the download needs).
 - **Edge**: not tested separately. It shares Chrome's engine and implements the same API.
 - **Safari, Chrome on Android, any browser on iOS**: not tested. The runtime only uses long-established features there (`localStorage`, shadow DOM, `Blob` downloads), so it is expected to work in download mode. Reports are welcome.
-- **Windows and Linux**: not tested by hand. CI runs the suite on Linux.
+- **Windows and Linux**: not tested by hand. CI is configured to run the suite on Linux and Windows.
 
 ## Saving in place
 

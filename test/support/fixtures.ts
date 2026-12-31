@@ -3,6 +3,7 @@ import { createServer, type Server } from 'node:http';
 import { mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
+import { pathToFileURL } from 'node:url';
 import { inject } from '../../src/index.ts';
 
 export function tempDir(): { dir: string; cleanup: () => void } {
@@ -20,8 +21,8 @@ export function writePage(dir: string, name: string, html = BLANK_PAGE, options:
   return file;
 }
 
-export function fileUrl(path: string): string {
-  return 'file://' + path.split('/').map(encodeURIComponent).join('/');
+export function fileUrl(path: string, windows = process.platform === 'win32'): string {
+  return pathToFileURL(path, { windows }).href;
 }
 
 /** Serve a directory over HTTP on a free local port. */

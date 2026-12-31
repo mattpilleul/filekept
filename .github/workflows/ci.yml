@@ -31,6 +31,27 @@ jobs:
         env:
           FILEKEPT_REQUIRE_BROWSER: '1'
 
+  windows:
+    name: Test (Windows, Node ${{ matrix.node }})
+    runs-on: windows-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        node: [22, 24]
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: ${{ matrix.node }}
+          cache: npm
+      - run: npm ci
+      - run: npm run typecheck
+      # The test helper locates Chrome in the standard Windows install paths.
+      - name: Build and test
+        run: npm test
+        env:
+          FILEKEPT_REQUIRE_BROWSER: '1'
+
   package:
     name: Installed package on Node 20
     runs-on: ubuntu-latest
